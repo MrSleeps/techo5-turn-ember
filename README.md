@@ -5,9 +5,9 @@ Ember's ring frames locally; Home Assistant does not have to animate the LEDs.
 
 | Phase | Base colour | Animation | Loop |
 | --- | --- | --- | --- |
-| Listening | Warm amber `#FFC078` | Two soft heads sweep down and back, easing at the ends | 24 frames at 16 fps (1.5 s) |
-| Thinking | Antique gold `#C58B36` | Two softly trailing comets rotate | 24 frames at 12 fps (2 s) |
-| Speaking | Warm champagne `#FFE4BA` | Three lobes gently breathe and exchange places | 32 frames at 16 fps (2 s) |
+| Listening | Orange amber `#FF9A32` | Two soft heads sweep down and back, easing at the ends | 24 frames at 16 fps (1.5 s) |
+| Thinking | Deep copper `#D65A20` | One softly trailing comet rotates | 24 frames at 12 fps (2 s) |
+| Speaking | Warm ivory `#FFF0D8` | Entire ring gently breathes in unison | 32 frames at 16 fps (2 s) |
 
 All RGB channels are scaled to at most 55% of their base values, not a calibrated measurement
 of LED brightness. The speaking wave is animated, not an audio amplitude meter.
