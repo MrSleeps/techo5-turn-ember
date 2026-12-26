@@ -1,21 +1,7 @@
-// Command techo5-turn-jarvis is a TECHO5 add-on that gives the Dots' light ring Brent's "Jarvis" look
-// for voice turns, drawn by the Dot itself (no Home Assistant round trip, so no ~1.7 s lag):
-//
-//   - listening: an ice-cyan scanner, two heads sweeping from the top down both sides and back
-//   - thinking:  two gold comets orbiting opposite each other
-//   - replying:  the gold orbits go on until Jarvis is actually heard, then an ice-cyan standing wave
-//     (three bright lobes that swap with the three between them)
-//
-// It is a ring-only pack (no screen pictures), built from the techo5-turn-pulse sample. It sends the
-// pack after hello (turn.pack). Since v0.2.0 it also listens to the voice events (voice.events, voice1)
-// and swaps the replying look when the reply's sound reaches the speaker: the replying event comes again
-// with "audio": true then (TECHO5 v1.6.73 / dot-v1.0.100, #962). The Dot reads a look's frames afresh
-// every frame, so the new pack shows at once. A reply with no sound keeps the orbits; if the device never
-// says audio (older firmware), the wave starts after waveFallback anyway.
-//
-// On the Dot, pick "Jarvis (add-on)" per phase in Wake word effect / Thinking effect / Replying effect.
-// Choosing it only for Thinking and Replying keeps the Dot's own wake effect (Ice Scanner by day,
-// Candle in the bedroom at night) as it is today.
+// Command techo5-turn-ember is a TECHO5 ring-only add-on for warm, understated voice-turn lighting.
+// Adapted from Brent Timmer's MIT-licensed techo5-turn-jarvis (and the TECHO5 turn-pulse sample).
+// The Dot plays the frames locally. Voice events switch from thinking orbits to the speaking wave
+// when reply audio reaches the speaker, with the inherited three-second fallback.
 package main
 
 import (
@@ -37,8 +23,8 @@ func main() {
 	}
 }
 
-// waveFallback is how long the replying look waits for "audio": true before showing the wave anyway, for a
-// device that never sends it (firmware before dot-v1.0.100).
+// waveFallback is the inherited maximum wait for an audio event. It also covers older firmware
+// and replies routed to an external speaker that may not produce a local audio event.
 const waveFallback = 3 * time.Second
 
 func run() error {
@@ -58,7 +44,7 @@ func run() error {
 		return fmt.Errorf("pack: %w", err)
 	}
 	cancel()
-	log.Printf("Jarvis ring look is set")
+	log.Printf("Ember ring look is set")
 
 	// Packs are sent from their own goroutine, latest wins, so the event loop never waits on the device.
 	want := make(chan bool, 1)
@@ -75,7 +61,10 @@ func run() error {
 	var fallback <-chan time.Time
 	for {
 		select {
-		case ev := <-c.Events():
+		case ev, ok := <-c.Events():
+			if !ok {
+				return nil
+			}
 			if ev.Event != addonapi.EventVoice {
 				continue
 			}
@@ -163,28 +152,29 @@ func (s *swapper) set(wave bool) (bool, bool) {
 	return wave, changed
 }
 
-// The colors of Brent's HA-driven look (automation jarvis_custom_ring), as rgb 0-255.
+// Ember's base palette (unscaled RGB, 0–255).
 type rgb struct{ r, g, b float64 }
 
 var (
-	iceCyan = rgb{63, 208, 255}
-	gold    = rgb{255, 176, 0}
+	amber     = rgb{255, 192, 120} // #FFC078
+	gold      = rgb{197, 139, 54}  // #C58B36
+	champagne = rgb{255, 228, 186} // #FFE4BA
 )
 
+// Limit every animation to 55% of its base RGB values, before the device's own ring handling.
+const peakBrightness = 0.55
 const n = addonapi.RingSegments // 12, clockwise from the top
 
-// hex is c at brightness k (0 to 1), as the ring's "rrggbb". Very dim values are left dark so the
-// ring's off segments are really off.
+// hex scales the color without changing its hue (apart from rounding). Near-black is off.
 func hex(c rgb, k float64) string {
-	k = math.Max(0, math.Min(1, k))
-	if k < 0.03 {
+	k = peakBrightness * math.Max(0, math.Min(1, k))
+	if k < 0.015 {
 		return "000000"
 	}
 	return fmt.Sprintf("%02x%02x%02x", uint8(c.r*k+0.5), uint8(c.g*k+0.5), uint8(c.b*k+0.5))
 }
 
-// pack is the whole ring look. With wave false the replying phase shows the thinking orbits (the answer
-// is handed over but not heard yet); with wave true it shows the standing wave.
+// Keep the thinking animation while the answer is being prepared for playback.
 func pack(wave bool) addonapi.TurnPack {
 	replying := orbits()
 	if wave {
@@ -197,40 +187,35 @@ func pack(wave bool) addonapi.TurnPack {
 	}}
 }
 
-// scanner: a head at segment p and its mirror at n-p sweep from the top (0) to the bottom (6) and
-// back, with a short fading tail and a faint glow on the whole ring. 12 frames at 15 fps: one sweep
-// down and up in 0.8 s.
+// scanner: two warm heads sweep down and back, easing at both ends. Fractional segment positions
+// and a broad falloff make the movement smooth. 24 frames at 16 fps: a 1.5-second loop.
 func scanner() addonapi.TurnRing {
-	r := addonapi.TurnRing{FPS: 15}
-	half := n / 2
-	for i := range n {
-		p := i // 0..6 down, then 5..1 back up
-		if p > half {
-			p = n - p
-		}
+	const frames = 24
+	r := addonapi.TurnRing{FPS: 16}
+	for i := range frames {
+		p := float64(n) / 4 * (1 - math.Cos(2*math.Pi*float64(i)/frames))
 		f := make([]string, n)
 		for j := range f {
-			// distance along the ring from segment j to the nearer of the two heads
-			d := math.Min(ringDist(j, p), ringDist(j, (n-p)%n))
-			f[j] = hex(iceCyan, math.Max(0.08, math.Exp(-d*d/0.9)))
+			d := math.Min(ringDist(float64(j), p), ringDist(float64(j), float64(n)-p))
+			f[j] = hex(amber, math.Max(0.06, math.Exp(-d*d/2.1)))
 		}
 		r.Frames = append(r.Frames, f)
 	}
 	return r
 }
 
-// orbits: two gold comets opposite each other going clockwise, tails fading over 4 segments, one
-// segment a frame at 12 fps (one turn a second).
+// orbits: two antique-gold comets, with interpolated half-segment steps and soft fading tails.
+// 24 frames at 12 fps: one full rotation every two seconds.
 func orbits() addonapi.TurnRing {
+	const frames = 24
 	r := addonapi.TurnRing{FPS: 12}
-	for i := range n {
+	for i := range frames {
+		pos := float64(i) * float64(n) / frames
+		head := int(pos)
+		fraction := pos - float64(head)
 		f := make([]string, n)
 		for j := range f {
-			k := 0.0
-			for _, head := range []int{i, (i + n/2) % n} {
-				behind := (head - j + n) % n // how far segment j trails this head
-				k = math.Max(k, 1-float64(behind)/4)
-			}
+			k := (1-fraction)*orbitLevel(j, head) + fraction*orbitLevel(j, (head+1)%n)
 			f[j] = hex(gold, k)
 		}
 		r.Frames = append(r.Frames, f)
@@ -238,25 +223,36 @@ func orbits() addonapi.TurnRing {
 	return r
 }
 
-// standingWave: brightness 0.5 + 0.5*sin(3θ)*cos(ωt) around the ring, three lobes that swell, fade
-// and swap places with the nodes. 16 frames at 16 fps: one full swing a second.
+func orbitLevel(segment, head int) float64 {
+	k := 0.0
+	for _, h := range []int{head, (head + n/2) % n} {
+		behind := (h - segment + n) % n
+		// Smoothstep tail, fading over four segments.
+		x := math.Max(0, 1-float64(behind)/4)
+		k = math.Max(k, x*x*(3-2*x))
+	}
+	return k
+}
+
+// standingWave: three soft champagne lobes slowly exchange places, with a warm glow between them.
+// 32 frames at 16 fps: a two-second breathing cycle, not a voice amplitude meter.
 func standingWave() addonapi.TurnRing {
-	const frames = 16
+	const frames = 32
 	r := addonapi.TurnRing{FPS: 16}
 	for t := range frames {
 		w := math.Cos(2 * math.Pi * float64(t) / frames)
 		f := make([]string, n)
 		for j := range f {
 			theta := 2 * math.Pi * float64(j) / n
-			f[j] = hex(iceCyan, 0.15+0.85*(0.5+0.5*math.Sin(3*theta)*w))
+			f[j] = hex(champagne, 0.24+0.76*(0.5+0.5*math.Sin(3*theta)*w))
 		}
 		r.Frames = append(r.Frames, f)
 	}
 	return r
 }
 
-// ringDist is the shorter way round the ring between segments a and b.
-func ringDist(a, b int) float64 {
-	d := (a - b + n) % n
-	return float64(min(d, n-d))
+// ringDist is the shorter distance in segments around the ring; inputs are within one rotation.
+func ringDist(a, b float64) float64 {
+	d := math.Abs(a - b)
+	return math.Min(d, float64(n)-d)
 }
