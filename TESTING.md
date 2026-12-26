@@ -63,16 +63,16 @@ supports self-installation, and checks both architecture pins against the manife
 After an approved install, check these on a second-generation Dot:
 - Wake effect starts promptly; the ring plays the intended listening, thinking and speaking phases.
 - Default thinking/reply effect inheritance and explicit per-phase selection both work.
-- Verify the ivory replying effect for both local Dot audio and external Sonos playback; note any lead time before audible playback.
+- Verify the dimmer golden yellow replying effect for both local Dot audio and external Sonos playback; note any lead time before audible playback.
 - No-speech, canceled turns and idle return to the native resting effect.
 - Mic mute, timers, errors and volume indicators retain priority.
 - Compare brightness in a dark bedroom and a lit room; check stop/remove and restart behaviour.
 
-## Configurable night brightness (investigation, not in v0.1.0)
+## Configurable night brightness (investigation, not in v0.1.3)
 
 The [ring API](https://github.com/HuskerMinion/techo5/blob/78a65284532f/echod/pkg/addonapi/turn.go) accepts
 RGB frames, frame rate and an optional once flag. Its `TurnRing` has no night frames or brightness
-field (screen-specific `TurnPhase.Night` does not apply). v0.1.0 uses a fixed 55% RGB cap for all turns.
+field (screen-specific `TurnPhase.Night` does not apply). v0.1.3 uses fixed RGB caps of 55% for listening/thinking and 25% for replying.
 
 A future version can use **two additional, explicitly consented capabilities**:
 
@@ -82,8 +82,8 @@ A future version can use **two additional, explicitly consented capabilities**:
   Use `quiet_hours` as the scheduled night trigger. The `night` flag describes screen/night-clock
   state in the inspected daemon and is not a reliable trigger on a screenless Dot.
 
-The next version could default to 55% day / 15% quiet-hours, applying the chosen scale to the same
-palette and sending a new pack only when settings, quiet-hours state changes.
-Validate numeric ranges and retain native indicators. This would require user approval (and capability review if catalogued); no new capabilities, schedule or settings are introduced in v0.1.0.
+A future version could provide a quiet-hours scale on top of the phase-specific limits,
+sending a new pack only when settings or quiet-hours state changes.
+Validate numeric ranges and retain native indicators. This would require user approval (and capability review if catalogued); no new capabilities, schedule or settings are introduced in v0.1.3.
 See [device state](https://github.com/HuskerMinion/techo5/blob/78a65284532f/echod/pkg/addonapi/device.go)
 and [settings API](https://github.com/HuskerMinion/techo5/blob/78a65284532f/docs/addon-api.md#settingsget-settingsreply).

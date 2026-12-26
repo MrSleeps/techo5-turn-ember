@@ -7,10 +7,11 @@ Ember's ring frames locally; Home Assistant does not have to animate the LEDs.
 | --- | --- | --- | --- |
 | Listening | Orange amber `#FF9A32` | Two soft heads sweep down and back, easing at the ends | 24 frames at 16 fps (1.5 s) |
 | Thinking | Deep copper `#D65A20` | One softly trailing comet rotates | 24 frames at 12 fps (2 s) |
-| Speaking | Warm ivory `#FFF0D8` | Entire ring gently breathes in unison | 32 frames at 16 fps (2 s) |
+| Speaking | Golden yellow `#FFD54F` | Entire ring gently breathes in unison | 32 frames at 16 fps (2 s) |
 
-All RGB channels are scaled to at most 55% of their base values, not a calibrated measurement
-of LED brightness. The speaking wave is animated, not an audio amplitude meter.
+Listening and thinking use the existing 55% peak RGB scale. Speaking uses a separate 25% peak
+because all 12 LEDs light together. These are RGB scales, not calibrated LED brightness.
+The speaking wave is animated, not an audio amplitude meter.
 
 All three animations are registered once per connection. TECHO5 selects the native replying
 phase without waiting for an audio event or a fallback timer. The effect may precede audible playback.
@@ -66,7 +67,8 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o dis
 
 Pull requests run tests and both cross-builds in CI; if Actions is disabled on the fork,
 enable it from the repository's Actions tab. CI publishes downloadable non-release artifacts.
-Only a deliberately pushed matching version tag runs the release workflow, which packages
+Creating a matching version tag (including when publishing a new GitHub release in the web UI)
+triggers the release workflow, which packages
 the binaries, manifest, entry.json, licence, checksums and build attestations. See [testing and night brightness](TESTING.md)
 for the fake daemon and hardware installation investigation.
 
