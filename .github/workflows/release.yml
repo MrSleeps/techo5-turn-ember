@@ -34,19 +34,19 @@ jobs:
       - name: Build
         run: |
           mkdir dist
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-jarvis-arm .
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-jarvis-arm64 .
-          cp addon.json dist/
-          cd dist && sha256sum techo5-turn-jarvis-arm techo5-turn-jarvis-arm64 addon.json > SHA256SUMS
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-ember-arm .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-ember-arm64 .
+          cp addon.json LICENSE dist/
+          cd dist && sha256sum techo5-turn-ember-arm techo5-turn-ember-arm64 addon.json LICENSE > SHA256SUMS
 
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            dist/techo5-turn-jarvis-arm
-            dist/techo5-turn-jarvis-arm64
+            dist/techo5-turn-ember-arm
+            dist/techo5-turn-ember-arm64
             dist/addon.json
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes "Jarvis ring look for TECHO5 Dots."
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes "Ember: warm, understated ring lighting for TECHO5 Dots."

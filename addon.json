@@ -1,8 +1,8 @@
 {
-  "id": "techo5-turn-jarvis",
-  "version": "0.2.0",
+  "id": "techo5-turn-ember",
+  "version": "0.1.0",
   "command": [
-    "techo5-turn-jarvis"
+    "techo5-turn-ember"
   ],
   "ports": [],
   "root": false,

@@ -1,30 +1,23 @@
-# Answers for the TECHO5 "Submit an add-on" form
+# Draft TECHO5 add-on submission (not submitted)
 
-Form: https://github.com/HuskerMinion/techo5-addons/issues/new?template=submit-addon.yml
+Do not submit until Ember's release assets and testing evidence are ready.
 
-- Add-on name: Jarvis
-- Add-on id: techo5-turn-jarvis
-- Repository URL: https://github.com/Binaryman1979/techo5-turn-jarvis
-- Author(s): Binaryman1979
-- One-line summary: A light ring look for voice turns on the Dots: an ice-cyan scanner while listening, gold orbits while thinking, an ice-cyan standing wave while replying.
-- What it does on the device: Sends one ring-only turn.pack (turn.style, 40 ring frames) after hello, then waits. It doesn't use the microphones, speaker, files or Home Assistant, and it never sees what is said.
-- Devices it runs on: Echo Dot builds (Dot 2, Echo 2, Dot 3, Echo Input)
-- Ports: none
-- Does it need root? No
-- What it downloads or sends over the network: Nothing. It only talks to the device's add-on socket.
-- What it stores: Nothing.
-- What does it write to storage, and how often? Nothing; the pack is kept in RAM by the daemon.
-- License: MIT
-- Release URL: https://github.com/Binaryman1979/techo5-turn-jarvis/releases/tag/v0.1.0
-- How it was tested: go test (ValidTurnPack) and TECHO5's techo5-addon-fake with this addon.json; four Echo Dot 2nd gen units on dot-v1.0.93 are waiting to install it.
-- Anything else: Ring-only pack (no screen phases); requires api1 and turn1, like techo5-turn-pulse.
+- Name: Ember
+- ID: techo5-turn-ember
+- Repository: https://github.com/MrSleeps/techo5-turn-ember
+- Maintainer: MrSleeps; adapted from Binaryman1979's Jarvis (Brent Timmer, MIT).
+- Summary: Warm amber listening sweep, antique gold thinking orbits, and a champagne speaking wave,
+  with soft, slower transitions and reduced peak RGB intensity.
+- Version: 0.1.0 (planned; no release URL yet).
+- Target: TECHO5 Dot builds with light rings; ARMv7 and ARM64 binaries. Second-gen Dot hardware testing pending.
+- Capabilities: turn.style, voice.events. Requires: api1, turn1, voice1.
+- Purpose of voice.events: swap the replying frames when local reply audio starts, with the inherited fallback.
+  No transcripts or microphone data requested.
+- Pack: ring-only; 72 frames before playback, 80 during playback. Device handles animation and native indicators.
+- Ports: none. Root: no. Network downloads: none. Only the managed local add-on API socket is used.
+- Storage: no application file writes; ordinary bounded daemon-managed logs only.
+- License: MIT, original notice preserved.
+- Testing: automated pack, palette, timing, cap and voice-event regression tests; ARMv7/ARM64 CI cross-builds.
+  Record actual CI, fake-daemon and hardware results before submission.
 
-## v0.2.0 update (for the catalog entry)
-
-- Version: 0.2.0. Release URL: https://github.com/Binaryman1979/techo5-turn-jarvis/releases/tag/v0.2.0
-- Capabilities: turn.style, voice.events (new). Requires: api1, turn1, voice1.
-- Why voice.events: the replying look waits for the replying event's "audio": true (#962) and shows the
-  standing wave only once the answer is heard; until then it keeps the thinking orbits. It reads only the
-  voice state, never the words (no voice.transcripts).
-- Still no microphone, speaker, files, network or Home Assistant access. Nothing stored.
-- Tested: go test (pack validity for both replying looks; state machine for audio/idle/fallback).
+Submission form (for later): https://github.com/HuskerMinion/techo5-addons/issues/new?template=submit-addon.yml

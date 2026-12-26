@@ -1,76 +1,66 @@
-# Jarvis, a light ring look for TECHO5 Dots
+# Ember for TECHO5
 
-A TECHO5 add-on based on TECHO5's sample add-on techo5-turn-pulse.
+Warm, understated voice-turn lighting for TECHO5 devices with a light ring. The Dot plays
+Ember's ring frames locally; Home Assistant does not have to animate the LEDs.
 
-## What it does
+| Phase | Base colour | Animation | Loop |
+| --- | --- | --- | --- |
+| Listening | Warm amber `#FFC078` | Two soft heads sweep down and back, easing at the ends | 24 frames at 16 fps (1.5 s) |
+| Thinking | Antique gold `#C58B36` | Two softly trailing comets rotate | 24 frames at 12 fps (2 s) |
+| Speaking | Warm champagne `#FFE4BA` | Three lobes gently breathe and exchange places | 32 frames at 16 fps (2 s) |
 
-It's a ring-only `turn.style` add-on for the Dots. It hands the Dot one ring look for voice turns.
-The Dot then draws the look by itself, with no Home Assistant round trip, so it starts with no lag
-(a ring look driven from a Home Assistant automation landed about 1.7 s late here).
+All RGB channels are scaled to at most 55% of their base values, not a calibrated measurement
+of LED brightness. The speaking wave is animated, not an audio amplitude meter.
 
-| Phase | Look | Frames |
-| --- | --- | --- |
-| listening | ice-cyan scanner (3fd0ff): two heads sweep from the top down both sides and back | 12 @ 15 fps |
-| thinking | two gold comets (ffb000) orbit opposite each other, 1 turn a second | 12 @ 12 fps |
-| replying | gold orbits until Jarvis is actually heard, then the ice-cyan standing wave: 3 bright lobes swap with the 3 between them | 12 @ 12 fps, then 16 @ 16 fps |
+When a reply is handed over, Ember keeps the thinking orbits until the Dot reports reply
+audio (`audio: true`), or the inherited three-second fallback expires. External speaker
+playback or long silent replies may trigger this fallback instead of an exact audio-start event.
+Idle returns to the device's own resting look. Native mute, alarm/timer, error and volume
+indicators remain under TECHO5's control.
 
-It asks for two capabilities: `turn.style` (the look) and, since v0.2.0, `voice.events` (when a turn is
-listening, thinking or replying, never what is said). The replying event comes again with
-`"audio": true` when the answer reaches the speaker (TECHO5 v1.6.73 / dot-v1.0.100, #962); the add-on
-then sends the pack again with the wave as the replying look. The Dot reads a look's frames afresh every
-frame, so the wave starts at once. A reply with no sound keeps the orbits; on older firmware, which
-never says `audio`, the wave starts 3 s into the reply. It writes nothing to storage.
+Ember requests only `turn.style` and `voice.events`; it does not request transcripts, microphone
+audio, Home Assistant access, ports or root privileges. It keeps the pack in RAM and does not
+write its own files.
 
-### Limits
+## Installation status
 
-- A ring look has only listening, thinking and replying. When the turn ends, the ring goes back to
-  its resting look, so a "done" flash or a "nothing heard" signal isn't part of it. A Home
-  Assistant automation can still paint those when the `assist_satellite` state goes back to idle.
-- Each phase loops a single animation, so thinking can't switch from Orbits to Helix after 3 s.
-- The Dot's own signals (mute, timer ringing, failure, volume) still draw over the look.
+Ember v0.1.0 is being prepared for review; it is not yet released or listed. Do not replace
+the Jarvis binary or modify the device's signed catalogue to test it.
 
-## Install
+Once listed in the official TECHO5 catalogue:
 
-Jarvis is in TECHO5's add-on catalog. On each Dot's setup page, open **System → Add-ons**, install
-**Jarvis** and press the Dot's action button to allow it. Then choose **Jarvis** in the Dot's Wake word
-effect, Thinking effect or Replying effect list. Chosen as the Wake word effect with the other two on
-Default, it plays all three phases. Chosen in one list, it plays only that phase.
+1. Open the Dot's setup page and choose **System → Add-ons**.
+2. Install **Ember**, review the capabilities and approve the install with the action button.
+3. Choose Ember in **Wake word effect**, leaving Thinking and Replying on Default to use all
+   three phases. Alternatively choose Ember in individual phase lists.
+4. To revert, set the effects back to Default and stop or remove Ember.
 
-## Build and test (needs Go; the fake daemon needs the TECHO5 repo next to this folder)
+The intended target is TECHO5 Dot firmware supporting `api1`, `turn1` and `voice1`.
+Dot v1.0.100 introduced the local reply-audio event used by the inherited implementation.
+The second-generation Echo Dot needs the ARMv7 binary. Test on real hardware before claiming
+support for additional boards.
 
+## Build and test
+
+Use the Go toolchain specified in `go.mod`. The upstream TECHO5 dependency is pinned, and
+the original `go.sum` is retained.
+
+```sh
+go test ./...
+go build -o techo5-turn-ember .
+mkdir -p dist
+CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-ember-arm .
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-ember-arm64 .
 ```
-cd techo5-turn-jarvis
-go mod tidy                      # fetches github.com/HuskerMinion/techo5/echod
-go test ./...                    # checks the pack the way a Dot does (ValidTurnPack)
-CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags "-s -w" -o techo5-turn-jarvis-arm .
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o techo5-turn-jarvis-arm64 .
-```
 
-The Dot 2nd gen uses the `arm` build. To try it without a device, run TECHO5's fake daemon:
+Pull requests run tests and both cross-builds in CI; if Actions is disabled on the fork,
+enable it from the repository's Actions tab. CI publishes downloadable non-release artifacts.
+Only a deliberately pushed matching version tag runs the release workflow, which packages
+the binaries, manifest, licence, checksums and build attestations. See [testing and night brightness](TESTING.md)
+for the fake daemon and hardware installation investigation.
 
-```
-cd techo5/echod
-go run ./cmd/techo5-addon-fake -manifest ../../techo5-turn-jarvis/addon.json -- ../../techo5-turn-jarvis/techo5-turn-jarvis
-```
+## License and credits
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a tag like `v0.1.0` is pushed.
-
-## License
-
-MIT
-
-## Release v0.2.0 (wave starts when Jarvis is heard)
-
-On the Mac, in this folder:
-
-1. `go get github.com/HuskerMinion/techo5/echod@main && go mod tidy` (needs the API from 12/11 or later:
-   `VoiceEvent.Audio`).
-2. `go test ./...` (TestThePackFits, TestReplyingSwapsOnAudio).
-3. Build for the Dot (ARMv7) as for v0.1.0, commit, tag `v0.2.0` and make the GitHub release in
-   Binaryman1979/techo5-turn-jarvis with the binary attached.
-4. Catalog: update the entry in HuskerMinion/techo5-addons: version 0.2.0, the new release URL,
-   capabilities `turn.style` + `voice.events`, requires `api1`, `turn1`, `voice1` (see SUBMISSION.md).
-   The new capability will be shown to the owner on update.
-5. When the catalog has it, each Dot's update entity (`update.*_dot_add_on_jarvis`) offers 0.2.0.
-   Install on one Dot first and ask Jarvis something slow ("what's the weather this week"): the ring should
-   stay gold until the voice starts, then turn to the cyan wave.
+MIT. Original copyright (c) 2026 Brent Timmer, retained in [LICENSE](LICENSE).
+Ember is a fork of [Binaryman1979/techo5-turn-jarvis](https://github.com/Binaryman1979/techo5-turn-jarvis),
+which is based on TECHO5's turn-pulse sample. It is independently maintained by MrSleeps.

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/HuskerMinion/techo5/echod/pkg/addonapi"
@@ -55,5 +56,69 @@ func TestReplyingSwapsOnAudio(t *testing.T) {
 	step(addonapi.VoiceListening, false, false, false, false)
 	if s.timeout() {
 		t.Fatal("no fallback outside a replying phase")
+	}
+}
+
+// Check exact palette peaks, gentle timing and the 12-segment shape in both packs.
+func TestEmberPaletteAndTiming(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		ring        addonapi.TurnRing
+		peak        string
+		fps, frames int
+	}{
+		{"listening", scanner(), "8c6a42", 16, 24},
+		{"thinking", orbits(), "6c4c1e", 12, 24},
+		{"speaking", standingWave(), "8c7d66", 16, 32},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.ring.FPS != tc.fps || len(tc.ring.Frames) != tc.frames {
+				t.Fatalf("got %d frames at %d fps", len(tc.ring.Frames), tc.ring.FPS)
+			}
+			pr, pg, pb, _ := addonapi.RingColor(tc.peak)
+			found := false
+			for _, frame := range tc.ring.Frames {
+				if len(frame) != addonapi.RingSegments {
+					t.Fatalf("got %d segments", len(frame))
+				}
+				for _, pixel := range frame {
+					r, g, b, ok := addonapi.RingColor(pixel)
+					if !ok || r > pr || g > pg || b > pb {
+						t.Fatalf("invalid or too bright: %q (peak %s)", pixel, tc.peak)
+					}
+					found = found || pixel == tc.peak
+				}
+			}
+			if !found {
+				t.Fatalf("palette peak %s absent", tc.peak)
+			}
+			if reflect.DeepEqual(tc.ring.Frames[0], tc.ring.Frames[1]) {
+				t.Fatal("animation starts with identical frames")
+			}
+		})
+	}
+}
+
+func TestReplyPackPreservesOtherPhases(t *testing.T) {
+	waiting, speaking := pack(false), pack(true)
+	if !reflect.DeepEqual(waiting.Ring[addonapi.TurnReplying], waiting.Ring[addonapi.TurnThinking]) {
+		t.Fatal("waiting reply should use thinking orbits")
+	}
+	if !reflect.DeepEqual(speaking.Ring[addonapi.TurnReplying], standingWave()) {
+		t.Fatal("speaking should use champagne wave")
+	}
+	for _, phase := range []string{addonapi.TurnListening, addonapi.TurnThinking} {
+		if !reflect.DeepEqual(waiting.Ring[phase], speaking.Ring[phase]) {
+			t.Fatalf("%s changed when reply audio started", phase)
+		}
+	}
+}
+
+func TestHexBrightnessClamp(t *testing.T) {
+	if got := hex(amber, 2); got != "8c6a42" {
+		t.Fatalf("above maximum: %s", got)
+	}
+	if got := hex(amber, -1); got != "000000" {
+		t.Fatalf("negative brightness: %s", got)
 	}
 }
