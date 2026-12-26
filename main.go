@@ -156,9 +156,9 @@ func (s *swapper) set(wave bool) (bool, bool) {
 type rgb struct{ r, g, b float64 }
 
 var (
-	amber     = rgb{255, 192, 120} // #FFC078
-	gold      = rgb{197, 139, 54}  // #C58B36
-	champagne = rgb{255, 228, 186} // #FFE4BA
+	amber     = rgb{255, 154, 50} // #FF9A32
+	gold      = rgb{214, 90, 32}  // #D65A20
+	champagne = rgb{255, 240, 216} // #FFF0D8
 )
 
 // Limit every animation to 55% of its base RGB values, before the device's own ring handling.
@@ -204,7 +204,7 @@ func scanner() addonapi.TurnRing {
 	return r
 }
 
-// orbits: two antique-gold comets, with interpolated half-segment steps and soft fading tails.
+// orbits: one copper comet, with interpolated half-segment steps and soft fading tails.
 // 24 frames at 12 fps: one full rotation every two seconds.
 func orbits() addonapi.TurnRing {
 	const frames = 24
@@ -225,7 +225,7 @@ func orbits() addonapi.TurnRing {
 
 func orbitLevel(segment, head int) float64 {
 	k := 0.0
-	for _, h := range []int{head, (head + n/2) % n} {
+	for _, h := range []int{head} {
 		behind := (h - segment + n) % n
 		// Smoothstep tail, fading over four segments.
 		x := math.Max(0, 1-float64(behind)/4)
@@ -234,17 +234,16 @@ func orbitLevel(segment, head int) float64 {
 	return k
 }
 
-// standingWave: three soft champagne lobes slowly exchange places, with a warm glow between them.
+// standingWave: the entire warm ivory ring breathes in unison.
 // 32 frames at 16 fps: a two-second breathing cycle, not a voice amplitude meter.
 func standingWave() addonapi.TurnRing {
 	const frames = 32
 	r := addonapi.TurnRing{FPS: 16}
 	for t := range frames {
-		w := math.Cos(2 * math.Pi * float64(t) / frames)
+		w := math.Cos(2 * math.Pi * float64(t) / frames + math.Pi/2)
 		f := make([]string, n)
 		for j := range f {
-			theta := 2 * math.Pi * float64(j) / n
-			f[j] = hex(champagne, 0.24+0.76*(0.5+0.5*math.Sin(3*theta)*w))
+			f[j] = hex(champagne, 0.22+0.78*(0.5+0.5*w))
 		}
 		r.Frames = append(r.Frames, f)
 	}
