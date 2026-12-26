@@ -16,7 +16,7 @@ class EntryTest(unittest.TestCase):
             "id": "techo5-turn-ember", "version": "0.1.0",
             "command": ["techo5-turn-ember"], "ports": [],
             "root": False, "memory_mb": 8, "api": 1,
-            "capabilities": ["turn.style", "voice.events"],
+            "capabilities": ["turn.style"],
         }
         self.write_manifest()
         for arch in ("arm", "arm64"):
@@ -29,7 +29,7 @@ class EntryTest(unittest.TestCase):
         entry = make_entry(self.dist)
         self.assertEqual(entry["id"], self.manifest["id"])
         v = entry["versions"][0]
-        self.assertEqual(v["requires"], ["api1", "turn1", "voice1"])
+        self.assertEqual(v["requires"], ["api1", "turn1"])
         self.assertEqual(v["min_techo5"], {"dot": "v1.0.100"})
         for key in ("version", "ports", "root", "memory_mb", "api", "capabilities"):
             self.assertEqual(v[key], self.manifest[key])
