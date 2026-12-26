@@ -1,4 +1,4 @@
-# Builds the add-on and publishes a GitHub release when a tag like v0.1.0 is pushed.
+# Builds the add-on when a tag like v0.1.0 is pushed; creates a release or uploads assets to one already made in the GitHub web UI.
 # The release gets what the TECHO5 catalog asks for: one static binary per architecture,
 # addon.json, entry.json, SHA256SUMS, and a build provenance attestation.
 name: release
@@ -66,4 +66,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes "Ember: warm, understated ring lighting for TECHO5 Dots."
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME exists; uploading generated assets."
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            echo "Creating release $GITHUB_REF_NAME with generated assets."
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes "Ember: warm, understated ring lighting for TECHO5 Dots."
+          fi
