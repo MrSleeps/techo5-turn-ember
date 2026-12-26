@@ -46,7 +46,7 @@ def make_entry(dist: Path, repository: str = DEFAULT_REPOSITORY,
         "id": ADDON_ID,
         "name": "Ember",
         "author": repository.split("/")[0],
-        "summary": "Orange amber, copper and warm ivory ring lighting for voice turns.",
+        "summary": "Orange amber, copper and soft golden yellow ring lighting for voice turns.",
         "repo": repo_url,
         "page": f"{repo_url}#readme",
         "versions": [{

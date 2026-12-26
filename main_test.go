@@ -32,7 +32,7 @@ func TestEmberPaletteAndTiming(t *testing.T) {
 	}{
 		{"listening", scanner(), "8c551c", 16, 24},
 		{"thinking", orbits(), "763212", 12, 24},
-		{"speaking", standingWave(), "8c8477", 16, 32},
+		{"speaking", standingWave(), "403514", 16, 32},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.ring.FPS != tc.fps || len(tc.ring.Frames) != tc.frames {
@@ -95,4 +95,16 @@ func TestDistinctPhaseShapes(t *testing.T) {
   }
  }
  if orbitLevel(0, 0) != 1 || orbitLevel(n/2, 0) != 0 { t.Fatal("thinking must have a single comet") }
+}
+
+func TestReplyBrightnessClamp(t *testing.T) {
+	if got := hexAtPeak(goldenYellow, 2, replyPeakBrightness); got != "403514" {
+		t.Fatalf("above reply maximum: %s", got)
+	}
+	if got := hexAtPeak(goldenYellow, -1, replyPeakBrightness); got != "000000" {
+		t.Fatalf("negative reply brightness: %s", got)
+	}
+	if got := standingWave().Frames[8][0]; got != "0e0c04" {
+		t.Fatalf("unexpected reply trough: %s", got)
+	}
 }

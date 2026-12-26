@@ -57,18 +57,23 @@ func run() error {
 type rgb struct{ r, g, b float64 }
 
 var (
-	amber     = rgb{255, 154, 50} // #FF9A32
-	gold      = rgb{214, 90, 32}  // #D65A20
-	champagne = rgb{255, 240, 216} // #FFF0D8
+	amber        = rgb{255, 154, 50} // #FF9A32
+	gold         = rgb{214, 90, 32}  // #D65A20
+	goldenYellow = rgb{255, 213, 79} // #FFD54F
 )
 
-// Limit every animation to 55% of its base RGB values, before the device's own ring handling.
+// Listening/thinking keep their existing peak. Speaking lights the entire ring, so use a lower cap.
 const peakBrightness = 0.55
+const replyPeakBrightness = 0.25
 const n = addonapi.RingSegments // 12, clockwise from the top
 
 // hex scales the color without changing its hue (apart from rounding). Near-black is off.
 func hex(c rgb, k float64) string {
-	k = peakBrightness * math.Max(0, math.Min(1, k))
+	return hexAtPeak(c, k, peakBrightness)
+}
+
+func hexAtPeak(c rgb, k, peak float64) string {
+	k = peak * math.Max(0, math.Min(1, k))
 	if k < 0.015 {
 		return "000000"
 	}
@@ -131,7 +136,7 @@ func orbitLevel(segment, head int) float64 {
 	return k
 }
 
-// standingWave: the entire warm ivory ring breathes in unison.
+// standingWave: the entire golden yellow ring breathes in unison.
 // 32 frames at 16 fps: a two-second breathing cycle, not a voice amplitude meter.
 func standingWave() addonapi.TurnRing {
 	const frames = 32
@@ -140,7 +145,7 @@ func standingWave() addonapi.TurnRing {
 		w := math.Cos(2 * math.Pi * float64(t) / frames + math.Pi/2)
 		f := make([]string, n)
 		for j := range f {
-			f[j] = hex(champagne, 0.22+0.78*(0.5+0.5*w))
+			f[j] = hexAtPeak(goldenYellow, 0.22+0.78*(0.5+0.5*w), replyPeakBrightness)
 		}
 		r.Frames = append(r.Frames, f)
 	}
