@@ -10,13 +10,7 @@ import (
 // The pack is what a Dot takes: a ring-only look with valid phases, 12 colors a frame, within the
 // frame limit.
 func TestThePackFits(t *testing.T) {
-	for _, wave := range []bool{false, true} {
-		testPackFits(t, wave)
-	}
-}
-
-func testPackFits(t *testing.T, wave bool) {
-	p := pack(wave)
+	p := pack()
 	if err := addonapi.ValidTurnPack(&p, func(string) bool { return false }); err != nil {
 		t.Fatal(err)
 	}
@@ -28,38 +22,7 @@ func testPackFits(t *testing.T, wave bool) {
 	t.Logf("%d of %d ring frames", total, addonapi.MaxRingFrames)
 }
 
-// The replying look follows the voice events: orbits when the answer is handed over, the wave once it
-// sounds, orbits again for the next turn; a reply that never says it sounds gets the wave on the
-// fallback clock.
-func TestReplyingSwapsOnAudio(t *testing.T) {
-	s := &swapper{}
-	step := func(state string, audio, wantWave, wantChanged, wantArm bool) {
-		t.Helper()
-		w, c, a := s.voice(addonapi.VoiceEvent{State: state, Audio: audio})
-		if w != wantWave || c != wantChanged || a != wantArm {
-			t.Fatalf("%s audio=%v: got wave=%v changed=%v arm=%v", state, audio, w, c, a)
-		}
-	}
-	step(addonapi.VoiceListening, false, false, false, false)
-	step(addonapi.VoiceThinking, false, false, false, false)
-	step(addonapi.VoiceReplying, false, false, false, true) // handed over: still orbits
-	step(addonapi.VoiceReplying, true, true, true, false)   // heard: wave
-	step(addonapi.VoiceIdle, false, false, true, false)     // back to orbits for the next turn
-	step(addonapi.VoiceReplying, false, false, false, true)
-	if !s.timeout() {
-		t.Fatal("fallback should start the wave")
-	}
-	if s.timeout() {
-		t.Fatal("fallback should fire once")
-	}
-	step(addonapi.VoiceIdle, false, false, true, false)
-	step(addonapi.VoiceListening, false, false, false, false)
-	if s.timeout() {
-		t.Fatal("no fallback outside a replying phase")
-	}
-}
-
-// Check exact palette peaks, gentle timing and the 12-segment shape in both packs.
+// Check exact palette peaks, gentle timing and the 12-segment shape in the native pack.
 func TestEmberPaletteAndTiming(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
@@ -99,19 +62,16 @@ func TestEmberPaletteAndTiming(t *testing.T) {
 	}
 }
 
-func TestReplyPackPreservesOtherPhases(t *testing.T) {
-	waiting, speaking := pack(false), pack(true)
-	if !reflect.DeepEqual(waiting.Ring[addonapi.TurnReplying], waiting.Ring[addonapi.TurnThinking]) {
-		t.Fatal("waiting reply should use thinking orbits")
+func TestNativePhaseMapping(t *testing.T) {
+	p := pack()
+	for phase, want := range map[string]addonapi.TurnRing{
+		addonapi.TurnListening: scanner(),
+		addonapi.TurnThinking: orbits(),
+		addonapi.TurnReplying: standingWave(),
+	} {
+		if !reflect.DeepEqual(p.Ring[phase], want) { t.Fatalf("incorrect native phase %s", phase) }
 	}
-	if !reflect.DeepEqual(speaking.Ring[addonapi.TurnReplying], standingWave()) {
-		t.Fatal("speaking should use ivory wave")
-	}
-	for _, phase := range []string{addonapi.TurnListening, addonapi.TurnThinking} {
-		if !reflect.DeepEqual(waiting.Ring[phase], speaking.Ring[phase]) {
-			t.Fatalf("%s changed when reply audio started", phase)
-		}
-	}
+	if reflect.DeepEqual(p.Ring[addonapi.TurnThinking], p.Ring[addonapi.TurnReplying]) { t.Fatal("reply must differ from thinking") }
 }
 
 func TestHexBrightnessClamp(t *testing.T) {
