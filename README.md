@@ -22,18 +22,30 @@ Ember requests only `turn.style` and `voice.events`; it does not request transcr
 audio, Home Assistant access, ports or root privileges. It keeps the pack in RAM and does not
 write its own files.
 
-## Installation status
+## Installation
 
-Ember v0.1.0 is being prepared for review; it is not yet released or listed. Do not replace
-the Jarvis binary or modify the device's signed catalogue to test it.
+Ember can be installed directly on firmware offering **Install your own add-on**;
+official catalogue listing is optional.
 
-Once listed in the official TECHO5 catalogue:
+After a release is published:
 
-1. Open the Dot's setup page and choose **System → Add-ons**.
-2. Install **Ember**, review the capabilities and approve the install with the action button.
-3. Choose Ember in **Wake word effect**, leaving Thinking and Replying on Default to use all
+1. Open the Dot's setup page, choose **System → Add-ons → Install your own add-on**.
+2. Paste the following entry URL into **Address of its entry** (it requires a published release):
+
+   ```text
+   https://github.com/MrSleeps/techo5-turn-ember/releases/latest/download/entry.json
+   ```
+
+3. Select **Look at it**, review the permissions and source, confirm and install. Approve with
+   the Dot's action button if requested.
+4. Choose Ember in **Wake word effect**, leaving Thinking and Replying on Default to use all
    three phases. Alternatively choose Ember in individual phase lists.
-4. To revert, set the effects back to Default and stop or remove Ember.
+5. To revert, set the effects back to Default and stop or remove Ember.
+
+The entry is generated from the actual binaries and manifest during the release build.
+It contains their exact version, SHA-256 checksums and file sizes. **Check its entry for an update**
+on the Dot fetches the latest release again. Own add-ons are installed/updated only through the setup
+page and never run as root. See [TECHO5's own add-ons guide](https://github.com/HuskerMinion/techo5/blob/main/docs/setup.md#your-own-add-ons).
 
 The intended target is TECHO5 Dot firmware supporting `api1`, `turn1` and `voice1`.
 Dot v1.0.100 introduced the local reply-audio event used by the inherited implementation.
@@ -56,7 +68,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o dis
 Pull requests run tests and both cross-builds in CI; if Actions is disabled on the fork,
 enable it from the repository's Actions tab. CI publishes downloadable non-release artifacts.
 Only a deliberately pushed matching version tag runs the release workflow, which packages
-the binaries, manifest, licence, checksums and build attestations. See [testing and night brightness](TESTING.md)
+the binaries, manifest, entry.json, licence, checksums and build attestations. See [testing and night brightness](TESTING.md)
 for the fake daemon and hardware installation investigation.
 
 ## License and credits

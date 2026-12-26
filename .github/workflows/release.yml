@@ -1,6 +1,6 @@
 # Builds the add-on and publishes a GitHub release when a tag like v0.1.0 is pushed.
 # The release gets what the TECHO5 catalog asks for: one static binary per architecture,
-# addon.json, SHA256SUMS, and a build provenance attestation.
+# addon.json, entry.json, SHA256SUMS, and a build provenance attestation.
 name: release
 
 on:
@@ -29,7 +29,9 @@ jobs:
           test "$want" = "$have" || { echo "tag $GITHUB_REF_NAME but addon.json says $have"; exit 1; }
 
       - name: Test
-        run: go test ./...
+        run: |
+          go test ./...
+          python3 -m unittest discover -s scripts
 
       - name: Build
         run: |
@@ -37,7 +39,20 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-ember-arm .
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o dist/techo5-turn-ember-arm64 .
           cp addon.json LICENSE dist/
-          cd dist && sha256sum techo5-turn-ember-arm techo5-turn-ember-arm64 addon.json LICENSE > SHA256SUMS
+          python3 scripts/make_entry.py --repository "$GITHUB_REPOSITORY"
+          cd dist && sha256sum techo5-turn-ember-arm techo5-turn-ember-arm64 addon.json entry.json LICENSE > SHA256SUMS
+
+      - name: Check out TECHO5 entry validator
+        uses: actions/checkout@v4
+        with:
+          repository: HuskerMinion/techo5
+          ref: 2014c34cd58fa49db07d681b9d257d4b980ad085
+          path: .techo5-validator
+          persist-credentials: false
+
+      - name: Validate entry against TECHO5
+        working-directory: .techo5-validator/echod
+        run: go run ./cmd/mkcatalog -entry ../../dist/entry.json -manifest ../../dist/addon.json
 
       - uses: actions/attest-build-provenance@v2
         with:
@@ -45,6 +60,7 @@ jobs:
             dist/techo5-turn-ember-arm
             dist/techo5-turn-ember-arm64
             dist/addon.json
+            dist/entry.json
 
       - name: Publish the release
         env:

@@ -33,21 +33,35 @@ resets it for the next turn. Repeat with `voice replying` but no `voice audio`, 
 seconds to exercise the fallback. Test another turn ending before three seconds to verify no
 late wave is sent. The Go tests also validate both packs using TECHO5's own `ValidTurnPack`.
 
-## Real-device installation
+## Real-device installation (before catalogue listing)
 
-The [setup guide](https://github.com/HuskerMinion/techo5/blob/78a65284532f/docs/setup.md#add-ons)
-and [catalogue guide](https://github.com/HuskerMinion/techo5-addons#for-authors-getting-an-add-on-listed)
-describe a signed, hash-pinned catalogue. Their supported UI installer only installs listed add-ons.
-There is no documented arbitrary local add-on upload for this API in the inspected revision.
+The current [TECHO5 setup guide](https://github.com/HuskerMinion/techo5/blob/main/docs/setup.md#your-own-add-ons)
+supports self-hosted add-ons via **System → Add-ons → Install your own add-on**.
+This is a normal managed API add-on, without root. The old dependency revision used for the
+fake-daemon test predates self-install support.
 
-TECHO5 documents `/data/techo5-linux/rc.local` for manually launched programs, but this is not equivalent
-to an installed API add-on. The [add-on host](https://github.com/HuskerMinion/techo5/blob/78a65284532f/echod/internal/feature/addonhost/host.go)
-creates an authenticated socket and grants capabilities to managed add-ons; starting Ember by hand
-does not create that socket or register an effect with the device. Do not disable signature checks,
-overwrite Jarvis's pinned binary or change the daemon's internal state. For real-device testing before
-listing, ask the TECHO5 maintainer whether there is a supported developer/test catalogue or other
-approved installation route. Otherwise use the fake daemon first, then arrange a normal listing and
-test the release through the setup UI.
+For a published release, use the README's `releases/latest/download/entry.json` URL.
+For a release-free test, download and extract the CI artifact (or build the two binaries locally).
+Ensure the folder contains both binaries and `addon.json`; regenerate the entry to point to your
+LAN machine, which must be reachable by the Dot. Replace `192.168.1.20` with the actual LAN IP address:
+
+```sh
+# Run from the Ember checkout, with extracted artifacts in dist/
+python3 scripts/make_entry.py --dist dist --base-url http://192.168.1.20:8000
+python3 -m http.server 8000 --bind 192.168.1.20 --directory dist
+```
+
+In a separate browser session open the Dot's setup page, paste
+`http://192.168.1.20:8000/entry.json` into **Address of its entry**, and choose **Look at it**.
+Review the requested capabilities and proceed through the install prompts. Keep the server running
+until the installation completes. Stop the server after testing. Plain HTTP is allowed only for
+local network addresses; public hosting requires HTTPS.
+
+The downloadable CI artifact initially contains an entry for the future GitHub release,
+so regenerate it as above for a private LAN test. The generator reads the actual files (not
+placeholder hashes). Recompute SHA256SUMS if you need to verify the regenerated entry separately.
+CI uses TECHO5's own `mkcatalog -entry ... -manifest ...` validator from a pinned revision that
+supports self-installation, and checks both architecture pins against the manifest.
 
 After an approved install, check these on a second-generation Dot:
 - Wake effect starts promptly; the ring plays the intended listening, thinking and speaking phases.
@@ -74,7 +88,6 @@ A future version can use **two additional, explicitly consented capabilities**:
 
 The next version could default to 55% day / 15% quiet-hours, applying the chosen scale to the same
 palette and sending a new pack only when settings, quiet-hours state or speaking state change.
-Validate numeric ranges and retain native indicators. This would require catalogue capability review
-and user approval; no new capabilities, schedule or settings are introduced in v0.1.0.
+Validate numeric ranges and retain native indicators. This would require user approval (and capability review if catalogued); no new capabilities, schedule or settings are introduced in v0.1.0.
 See [device state](https://github.com/HuskerMinion/techo5/blob/78a65284532f/echod/pkg/addonapi/device.go)
 and [settings API](https://github.com/HuskerMinion/techo5/blob/78a65284532f/docs/addon-api.md#settingsget-settingsreply).

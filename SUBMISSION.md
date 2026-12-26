@@ -18,6 +18,6 @@ Do not submit until Ember's release assets and testing evidence are ready.
 - Storage: no application file writes; ordinary bounded daemon-managed logs only.
 - License: MIT, original notice preserved.
 - Testing: automated pack, palette, timing, cap and voice-event regression tests; ARMv7/ARM64 CI cross-builds.
-  Record actual CI, fake-daemon and hardware results before submission.
+  Record actual CI, fake-daemon and hardware results before submission. Test via the self-install entry before listing.
 
 Submission form (for later): https://github.com/HuskerMinion/techo5-addons/issues/new?template=submit-addon.yml
