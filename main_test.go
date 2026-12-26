@@ -67,9 +67,9 @@ func TestEmberPaletteAndTiming(t *testing.T) {
 		peak        string
 		fps, frames int
 	}{
-		{"listening", scanner(), "8c6a42", 16, 24},
-		{"thinking", orbits(), "6c4c1e", 12, 24},
-		{"speaking", standingWave(), "8c7d66", 16, 32},
+		{"listening", scanner(), "8c551c", 16, 24},
+		{"thinking", orbits(), "763212", 12, 24},
+		{"speaking", standingWave(), "8c8477", 16, 32},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.ring.FPS != tc.fps || len(tc.ring.Frames) != tc.frames {
@@ -105,7 +105,7 @@ func TestReplyPackPreservesOtherPhases(t *testing.T) {
 		t.Fatal("waiting reply should use thinking orbits")
 	}
 	if !reflect.DeepEqual(speaking.Ring[addonapi.TurnReplying], standingWave()) {
-		t.Fatal("speaking should use champagne wave")
+		t.Fatal("speaking should use ivory wave")
 	}
 	for _, phase := range []string{addonapi.TurnListening, addonapi.TurnThinking} {
 		if !reflect.DeepEqual(waiting.Ring[phase], speaking.Ring[phase]) {
@@ -115,10 +115,24 @@ func TestReplyPackPreservesOtherPhases(t *testing.T) {
 }
 
 func TestHexBrightnessClamp(t *testing.T) {
-	if got := hex(amber, 2); got != "8c6a42" {
+	if got := hex(amber, 2); got != "8c551c" {
 		t.Fatalf("above maximum: %s", got)
 	}
 	if got := hex(amber, -1); got != "000000" {
 		t.Fatalf("negative brightness: %s", got)
 	}
+}
+
+func TestDistinctPhaseShapes(t *testing.T) {
+ for _, frame := range standingWave().Frames {
+  for _, pixel := range frame { if pixel != frame[0] { t.Fatal("speaking must breathe in unison") } }
+ }
+ for _, ring := range []addonapi.TurnRing{scanner(), orbits()} {
+  for _, frame := range ring.Frames {
+   distinct := false
+   for _, pixel := range frame { distinct = distinct || pixel != frame[0] }
+   if !distinct { t.Fatal("moving phase must have spatial contrast") }
+  }
+ }
+ if orbitLevel(0, 0) != 1 || orbitLevel(n/2, 0) != 0 { t.Fatal("thinking must have a single comet") }
 }
