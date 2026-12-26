@@ -1,6 +1,6 @@
 {
   "id": "techo5-turn-ember",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "command": [
     "techo5-turn-ember"
   ],
@@ -9,7 +9,6 @@
   "memory_mb": 8,
   "api": 1,
   "capabilities": [
-    "turn.style",
-    "voice.events"
+    "turn.style"
   ]
 }

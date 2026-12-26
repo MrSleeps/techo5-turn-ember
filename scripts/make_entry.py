@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 DEFAULT_REPOSITORY = "MrSleeps/techo5-turn-ember"
 ADDON_ID = "techo5-turn-ember"
-CAPABILITIES = ["turn.style", "voice.events"]
+CAPABILITIES = ["turn.style"]
 
 
 def pin(path: Path, base_url: str) -> dict:
@@ -46,12 +46,12 @@ def make_entry(dist: Path, repository: str = DEFAULT_REPOSITORY,
         "id": ADDON_ID,
         "name": "Ember",
         "author": repository.split("/")[0],
-        "summary": "Warm amber, antique gold and champagne ring lighting for voice turns.",
+        "summary": "Orange amber, copper and warm ivory ring lighting for voice turns.",
         "repo": repo_url,
         "page": f"{repo_url}#readme",
         "versions": [{
             "version": version,
-            "requires": ["api1", "turn1", "voice1"],
+            "requires": ["api1", "turn1"],
             "min_techo5": {"dot": "v1.0.100"},
             "binaries": {
                 arch: pin(dist / f"{ADDON_ID}-{arch}", base_url)

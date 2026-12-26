@@ -12,13 +12,12 @@ Ember's ring frames locally; Home Assistant does not have to animate the LEDs.
 All RGB channels are scaled to at most 55% of their base values, not a calibrated measurement
 of LED brightness. The speaking wave is animated, not an audio amplitude meter.
 
-When a reply is handed over, Ember keeps the thinking orbits until the Dot reports reply
-audio (`audio: true`), or the inherited three-second fallback expires. External speaker
-playback or long silent replies may trigger this fallback instead of an exact audio-start event.
+All three animations are registered once per connection. TECHO5 selects the native replying
+phase without waiting for an audio event or a fallback timer. The effect may precede audible playback.
 Idle returns to the device's own resting look. Native mute, alarm/timer, error and volume
 indicators remain under TECHO5's control.
 
-Ember requests only `turn.style` and `voice.events`; it does not request transcripts, microphone
+Ember requests only `turn.style`; it does not request transcripts, microphone
 audio, Home Assistant access, ports or root privileges. It keeps the pack in RAM and does not
 write its own files.
 
@@ -47,8 +46,8 @@ It contains their exact version, SHA-256 checksums and file sizes. **Check its e
 on the Dot fetches the latest release again. Own add-ons are installed/updated only through the setup
 page and never run as root. See [TECHO5's own add-ons guide](https://github.com/HuskerMinion/techo5/blob/main/docs/setup.md#your-own-add-ons).
 
-The intended target is TECHO5 Dot firmware supporting `api1`, `turn1` and `voice1`.
-Dot v1.0.100 introduced the local reply-audio event used by the inherited implementation.
+The intended target is TECHO5 Dot firmware supporting `api1` and `turn1`.
+Dot v1.0.100 remains the conservative minimum supported version.
 The second-generation Echo Dot needs the ARMv7 binary. Test on real hardware before claiming
 support for additional boards.
 

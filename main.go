@@ -1,12 +1,10 @@
 // Command techo5-turn-ember is a TECHO5 ring-only add-on for warm, understated voice-turn lighting.
 // Adapted from Brent Timmer's MIT-licensed techo5-turn-jarvis (and the TECHO5 turn-pulse sample).
-// The Dot plays the frames locally. Voice events switch from thinking orbits to the speaking wave
-// when reply audio reaches the speaker, with the inherited three-second fallback.
+// The Dot plays all three phases locally from a single registered pack.
 package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"math"
@@ -23,10 +21,6 @@ func main() {
 	}
 }
 
-// waveFallback is the inherited maximum wait for an audio event. It also covers older firmware
-// and replies routed to an external speaker that may not produce a local audio event.
-const waveFallback = 3 * time.Second
-
 func run() error {
 	path := os.Getenv(addonapi.EnvSocket)
 	if path == "" {
@@ -39,117 +33,24 @@ func run() error {
 		return err
 	}
 	defer c.Close()
-	if err := c.SetTurnPack(ctx, pack(false)); err != nil {
+	if err := c.SetTurnPack(ctx, pack()); err != nil {
 		cancel()
 		return fmt.Errorf("pack: %w", err)
 	}
 	cancel()
 	log.Printf("Ember ring look is set")
 
-	// Packs are sent from their own goroutine, latest wins, so the event loop never waits on the device.
-	want := make(chan bool, 1)
-	go sendPacks(c, want)
-	ask := func(wave bool) {
-		select {
-		case <-want:
-		default:
-		}
-		want <- wave
-	}
-
-	s := &swapper{}
-	var fallback <-chan time.Time
+	// Drain events until the device closes the connection.
 	for {
 		select {
-		case ev, ok := <-c.Events():
+		case _, ok := <-c.Events():
 			if !ok {
 				return nil
 			}
-			if ev.Event != addonapi.EventVoice {
-				continue
-			}
-			var v addonapi.VoiceEvent
-			if err := json.Unmarshal(ev.Data, &v); err != nil {
-				continue
-			}
-			wave, changed, armFallback := s.voice(v)
-			fallback = nil
-			if armFallback {
-				fallback = time.After(waveFallback)
-			}
-			if changed {
-				ask(wave)
-			}
-		case <-fallback:
-			fallback = nil
-			if s.timeout() {
-				ask(true)
-			}
 		case <-c.Done():
-			// The device closed the connection (it is stopping the add-on, or a write to it failed).
-			// The Dot starts the add-on again on its own, so just say so and exit.
-			log.Printf("connection to the device closed")
 			return nil
 		}
 	}
-}
-
-// sendPacks sends the pack with or without the wave each time one is asked for.
-func sendPacks(c *addonapi.Client, want <-chan bool) {
-	for {
-		select {
-		case wave := <-want:
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			if err := c.SetTurnPack(ctx, pack(wave)); err != nil {
-				log.Printf("pack (wave %v): %v", wave, err)
-			}
-			cancel()
-		case <-c.Done():
-			return
-		}
-	}
-}
-
-// swapper decides from the voice events whether the replying look is the wave (the answer is heard) or
-// the orbits (Home Assistant has handed over the answer but nothing sounds yet).
-type swapper struct {
-	wave     bool // the pack sent last has the wave as its replying look
-	replying bool // in a replying phase that has not sounded yet
-}
-
-// voice takes one voice event. It says which replying look to send, whether that is a change, and
-// whether to start the fallback clock.
-func (s *swapper) voice(v addonapi.VoiceEvent) (wave, changed, armFallback bool) {
-	switch {
-	case v.State == addonapi.VoiceReplying && v.Audio:
-		s.replying = false
-		wave, changed = s.set(true)
-		return wave, changed, false
-	case v.State == addonapi.VoiceReplying:
-		s.replying = true
-		wave, changed = s.set(false)
-		return wave, changed, true
-	default: // listening, thinking, idle: the next reply starts on the orbits again
-		s.replying = false
-		wave, changed = s.set(false)
-		return wave, changed, false
-	}
-}
-
-// timeout is the fallback clock running out: the wave, if the reply still hasn't said it sounds.
-func (s *swapper) timeout() bool {
-	if !s.replying || s.wave {
-		return false
-	}
-	s.replying = false
-	s.wave = true
-	return true
-}
-
-func (s *swapper) set(wave bool) (bool, bool) {
-	changed := s.wave != wave
-	s.wave = wave
-	return wave, changed
 }
 
 // Ember's base palette (unscaled RGB, 0–255).
@@ -174,16 +75,12 @@ func hex(c rgb, k float64) string {
 	return fmt.Sprintf("%02x%02x%02x", uint8(c.r*k+0.5), uint8(c.g*k+0.5), uint8(c.b*k+0.5))
 }
 
-// Keep the thinking animation while the answer is being prepared for playback.
-func pack(wave bool) addonapi.TurnPack {
-	replying := orbits()
-	if wave {
-		replying = standingWave()
-	}
+// Register each native phase once per connection.
+func pack() addonapi.TurnPack {
 	return addonapi.TurnPack{Ring: map[string]addonapi.TurnRing{
 		addonapi.TurnListening: scanner(),
 		addonapi.TurnThinking:  orbits(),
-		addonapi.TurnReplying:  replying,
+		addonapi.TurnReplying:  standingWave(),
 	}}
 }
 

@@ -4,7 +4,7 @@
 
 The [TECHO5 add-on API](https://github.com/HuskerMinion/techo5/blob/78a65284532f/docs/addon-api.md#the-fake-daemon)
 provides a fake daemon. It uses the device's API server and grants the permissions in the manifest,
-including `turn.style` and `voice.events`. This is not an installer for a real device.
+including `turn.style`. This is not an installer for a real device.
 
 Check out TECHO5 beside Ember at the same revision as Ember's pinned Go dependency, then:
 
@@ -28,10 +28,7 @@ voice audio
 voice idle
 ```
 
-Check the pack is accepted, that the reply audio causes a second pack to be sent, and that idle
-resets it for the next turn. Repeat with `voice replying` but no `voice audio`, waiting at least three
-seconds to exercise the fallback. Test another turn ending before three seconds to verify no
-late wave is sent. The Go tests also validate both packs using TECHO5's own `ValidTurnPack`.
+Check the pack is accepted once, and each native phase uses its own animation, including replying without an audio event. Repeat several turns and verify idle returns to the native look. Go tests validate the pack using TECHO5's `ValidTurnPack`.
 
 ## Real-device installation (before catalogue listing)
 
@@ -66,8 +63,7 @@ supports self-installation, and checks both architecture pins against the manife
 After an approved install, check these on a second-generation Dot:
 - Wake effect starts promptly; the ring plays the intended listening, thinking and speaking phases.
 - Default thinking/reply effect inheritance and explicit per-phase selection both work.
-- Local audio starts the champagne wave without waiting for the fallback; external Sonos playback is
-  tested separately, since local audio events may not reflect external playback.
+- Verify the ivory replying effect for both local Dot audio and external Sonos playback; note any lead time before audible playback.
 - No-speech, canceled turns and idle return to the native resting effect.
 - Mic mute, timers, errors and volume indicators retain priority.
 - Compare brightness in a dark bedroom and a lit room; check stop/remove and restart behaviour.
@@ -87,7 +83,7 @@ A future version can use **two additional, explicitly consented capabilities**:
   state in the inspected daemon and is not a reliable trigger on a screenless Dot.
 
 The next version could default to 55% day / 15% quiet-hours, applying the chosen scale to the same
-palette and sending a new pack only when settings, quiet-hours state or speaking state change.
+palette and sending a new pack only when settings, quiet-hours state changes.
 Validate numeric ranges and retain native indicators. This would require user approval (and capability review if catalogued); no new capabilities, schedule or settings are introduced in v0.1.0.
 See [device state](https://github.com/HuskerMinion/techo5/blob/78a65284532f/echod/pkg/addonapi/device.go)
 and [settings API](https://github.com/HuskerMinion/techo5/blob/78a65284532f/docs/addon-api.md#settingsget-settingsreply).
